@@ -171,7 +171,7 @@ Every option is a camelCase key under `plugin.ipgeolocation`. The tables give th
 | --- | --- | --- |
 | `mode` | `mmdb` | `mmdb` reads local files, `api` calls the [REST API](#api-mode) |
 | `databases` | | List of `.mmdb` paths. Declaration order is [priority order](#how-it-works) |
-| `loadInMemory` | `true` | Read each file into RAM. Set `false` for multi gigabyte files, see [Performance](#performance-and-memory) |
+| `loadInMemory` | `true` | Read each file into RAM. Set `false` for multi-gigabyte files, see [Performance](#performance-and-memory) |
 | `refreshInterval` | `0` | Reload a database when its file changes, for example `1h`. See [Keeping databases up to date](#keeping-databases-up-to-date) |
 
 ### Enrichment
