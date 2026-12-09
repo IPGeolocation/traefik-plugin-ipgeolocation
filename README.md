@@ -29,7 +29,7 @@ Most Traefik geolocation setups call a remote API on every request or put a GeoI
 - No API calls and no per-request billing. Every lookup is a read from a local file.
 - Decisions at the edge. Block, redirect or route in Traefik before the request reaches your backend.
 - One middleware, many databases. Location, Security, Company, ASN, Abuse Contact, Hosting and Residential Proxy all load through one list, and the plugin [layers them](#how-it-works).
-- Works with every database tier. Security v1, v3 and v4 all resolve without configuration changes.
+- Works with every database tier and every version of the IP Security Database (v1, v3 and v4), with no configuration changes.
 - Zero dependencies. The MMDB reader is written using only the Go standard library, so it runs inside [Traefik's plugin interpreter](#development).
 - Safe by default. [Forwarded headers](#client-ip-selection) are ignored unless you trust them, private addresses skip the lookup, failures fail open, and client-supplied `X-IPGeo-*` headers are stripped.
 
@@ -171,7 +171,7 @@ Every option is a camelCase key under `plugin.ipgeolocation`. The tables give th
 | --- | --- | --- |
 | `mode` | `mmdb` | `mmdb` reads local files, `api` calls the [REST API](#api-mode) |
 | `databases` | | List of `.mmdb` paths. Declaration order is [priority order](#how-it-works) |
-| `loadInMemory` | `true` | Read each file into RAM. Set `false` for multi gigabyte files, see [Performance](#performance-and-memory) |
+| `loadInMemory` | `true` | Read each file into RAM. Set `false` for multi-gigabyte files, see [Performance](#performance-and-memory) |
 | `refreshInterval` | `0` | Reload a database when its file changes, for example `1h`. See [Keeping databases up to date](#keeping-databases-up-to-date) |
 
 ### Enrichment
