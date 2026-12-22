@@ -22,7 +22,7 @@ http:
 
 **Jump to:** [Installation](#installation) | [Quick start](#quick-start) | [Databases](#getting-the-databases) | [Configuration](#configuration-reference) | [Fields](#field-reference) | [Client IP](#client-ip-selection) | [Troubleshooting](#troubleshooting) | [FAQ](#frequently-asked-questions)
 
-## Why Use This Plugin
+## Why use this plugin
 
 Most Traefik geolocation setups call a remote API on every request or put a GeoIP library inside each application. This plugin loads IPGeolocation.io databases into Traefik once and answers each lookup locally in about ten microseconds ([benchmarks](#performance-and-memory)).
 
@@ -33,7 +33,7 @@ Most Traefik geolocation setups call a remote API on every request or put a GeoI
 - Zero dependencies. The MMDB reader is written using only the Go standard library, so it runs inside [Traefik's plugin interpreter](#development).
 - Safe by default. [Forwarded headers](#client-ip-selection) are ignored unless you trust them, private addresses skip the lookup, failures fail open, and client-supplied `X-IPGeo-*` headers are stripped.
 
-## How It Works
+## How it works
 
 You list one or more `.mmdb` files under [`databases`](#data-source). The plugin opens each file at startup and, for every request:
 
@@ -54,7 +54,7 @@ No Go toolchain is needed. Traefik downloads and interprets the plugin.
 
 ## Installation
 
-### Declare the Plugin in the Static Configuration
+### Declare the plugin in the static configuration
 
 ```bash
 # traefik.yml
@@ -67,17 +67,17 @@ experimental:
 
 The command-line equivalents are `--experimental.plugins.ipgeolocation.modulename=...` and `--experimental.plugins.ipgeolocation.version=v1.1.0`. The [Traefik plugin documentation](https://doc.traefik.io/traefik/plugins/) covers how plugins are loaded at startup.
 
-### Mount the Databases
+### Mount the databases
 
 The plugin reads files from the Traefik container's filesystem, so mount them with a volume such as `./ipgeo:/etc/traefik/ipgeo:ro`. Database paths in your configuration are then resolved inside the container, not on the host. If Traefik logs `cannot open ...: no such file or directory` at startup, check the mount and the path first. [Troubleshooting](#troubleshooting) covers the other common startup problems.
 
-### Attach the Middleware to a Router
+### Attach the middleware to a router
 
 Define a middleware in your dynamic configuration and reference it from a router, as in the [Quick start](#quick-start) below. Middleware basics are in the [Traefik middleware overview](https://doc.traefik.io/traefik/middlewares/http/overview/).
 
-## Quick Start
+## Quick start
 
-### Add Geolocation Headers for Your Backend
+### Add geolocation headers for your backend
 
 ```bash
 http:
@@ -99,7 +99,7 @@ http:
 
 Your backend receives `X-IPGeo-Country-Code: US`, `X-IPGeo-City-Name: Philadelphia`, `X-IPGeo-ASN: AS1257` and the rest of the standard preset. The [field reference](#field-reference) lists every name you can ask for.
 
-### Block Countries in Traefik
+### Block countries in Traefik
 
 Middleware definitions below go under `http.middlewares`, as in the example above.
 
@@ -113,7 +113,7 @@ us-and-canada-only:
       blockMessage: This service is not available in your region.
 ```
 
-### Stop VPNs, Proxies and Attackers in Front of a Login Page
+### Stop VPNs, proxies and attackers in front of a login page
 
 ```bash
 login-shield:
@@ -128,7 +128,7 @@ login-shield:
 
 Put your monitoring and office ranges in [`allowedIPs`](#access-control). They bypass every rule, so a policy change can never lock you out of your own service.
 
-### Docker Labels
+### Docker labels
 
 ```bash
 labels:
@@ -142,7 +142,7 @@ On Kubernetes, the same keys go under `spec.plugin.ipgeolocation` in a Traefik `
 > [!TIP]
 > Start with `dryRun: true` and `logLevel: info`. The plugin evaluates every rule, logs what it would have blocked, tags the request with `X-IPGeo-Dry-Run`, and lets it through. Watch the log for a day, then remove `dryRun`. This is the safest way to introduce [any blocking rule](#access-control).
 
-## Getting the Databases
+## Getting the databases
 
 Download the `.mmdb` files from your [IPGeolocation.io dashboard](https://app.ipgeolocation.io/) and point [`databases`](#data-source) at them. Each database has its own static download link that never changes, so the same link serves the first download and every update.
 
@@ -161,11 +161,11 @@ Load only what you need. Fields from a database you did not load stay empty, so 
 > [!TIP]
 > You can evaluate the plugin before buying anything. IPGeolocation.io publishes sample databases that need no API key, so you can try them out. Each is a real MMDB file with a subset of ranges, so you can work through the whole [Quick start](#quick-start) with one. To read a file directly, use [mmdbio](https://github.com/IPGeolocation/mmdbio).
 
-## Configuration Reference
+## Configuration reference
 
 Every option is a camelCase key under `plugin.ipgeolocation`. The tables give the short version; [OPTIONS.md](https://github.com/IPGeolocation/traefik-plugin-ipgeolocation/blob/main/OPTIONS.md) explains what each value does in detail.
 
-### Data Source
+### Data source
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ Every option is a camelCase key under `plugin.ipgeolocation`. The tables give th
 
 Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-Country-Code`. Headers the plugin manages are deleted from the incoming request before enrichment, so your backend can trust them.
 
-### Access Control
+### Access control
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-C
 | `allowUnknown` | `true` | Allow addresses no database covers |
 | `dryRun` | `false` | Evaluate and log without blocking |
 
-### Block Response and Failure Handling
+### Block response and failure handling
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -216,7 +216,7 @@ Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-C
 | `blockRedirectURL` | | Send a `302` to this URL instead of a status. Do not point it at a route behind the same middleware |
 | `failOpen` | `true` | Forward the request when a lookup fails. `false` blocks instead |
 
-### Client IP, Cache, API and Logging
+### Client IP, cache, API and logging
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -229,7 +229,7 @@ Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-C
 | `apiKey`, `apiEndpoint`, `apiInclude`, `apiFields`, `apiTimeout` | | [API mode](#api-mode) settings |
 | `logLevel` | `info` | `error`, `warn`, `info` or `debug` |
 
-## Field Reference
+## Field reference
 
 Use any of these names in the [`headers`](#enrichment) map. They match the [Nginx module](https://ipgeolocation.io/documentation/nginx-integration)'s `$ip_*` variables without the prefix.
 
@@ -248,9 +248,9 @@ Booleans render as `true` or `false` (or `1` and `0` with `booleanFormat: one_ze
 
 The Residential Proxy and Hosting databases have no boolean column, since a record existing is the signal, so `is_residential_proxy` and `is_cloud_provider` become `true` when those databases contain the address. A flag from a database declared earlier still wins. Residential Proxy database v2 lists every provider in `proxy_providers`, which `residential_proxy_provider` and `proxy_provider` join with `listSeparator`; the v1 `proxy_provider` column still works. The three proxy activity counts come from the IP Security database or from Residential Proxy database v2, whichever is declared first.
 
-## Real World Examples
+## Real world examples
 
-### Route Visitors to a Regional Backend
+### Route visitors to a regional backend
 
 Map the [fields](#field-reference) you need to your own header names, then read them in the application:
 
@@ -261,7 +261,7 @@ headers:
   X-Geo-Language: languages
 ```
 
-### Different Rules for Different Paths
+### Different rules for different paths
 
 Attach a lighter middleware to the whole site and a stricter one to sensitive routes:
 
@@ -285,7 +285,7 @@ http:
           blockResidentialProxy: true
 ```
 
-### Separate Humans from Infrastructure
+### Separate humans from infrastructure
 
 ```bash
 headers:
@@ -296,11 +296,11 @@ headers:
 
 Rate limit or serve a lighter page when `X-Is-Cloud` is `true`, and log `X-Bot-Operator` to see which crawlers visit, without blocking anyone.
 
-### Enrich Access Logs
+### Enrich access logs
 
 Traefik logs any request header you name under `accessLog.fields.headers.names`, so `X-IPGeo-Country-Code`, `X-IPGeo-ASN` and `X-IPGeo-Threat-Score` flow straight into your log pipeline with no application changes.
 
-## Client IP Selection
+## Client IP selection
 
 The plugin geolocates one address per request. By default that is the address of the TCP connection, which is correct when Traefik faces the internet directly. Behind a load balancer or CDN, every visitor would look like the balancer, so you need the forwarded header:
 
@@ -325,7 +325,7 @@ When testing locally, a plugin that loads cleanly but enriches nothing is almost
 
 Private, loopback, link-local, and carrier-grade NAT ranges are absent from every public database. With [`allowPrivate: true`](#access-control) they skip the lookup and pass through untouched.
 
-## Keeping Databases Up to Date
+## Keeping databases up to date
 
 IPGeolocation.io publishes fresh releases daily. The plugin never downloads anything itself. It watches the files you gave it, and a scheduled job replaces them:
 
@@ -340,7 +340,7 @@ The download side is yours to run, from cron, a systemd timer, a Kubernetes Cron
 > [!IMPORTANT]
 > Save each download under a temporary name in the same directory and then rename it into place. Rename is atomic on one filesystem, so the plugin sees either the whole old file or the whole new one, while a file overwritten in place can be picked up half written. Note also that with `refreshInterval` left at `0`, new files only take effect when Traefik restarts.
 
-## Performance and Memory
+## Performance and memory
 
 Measured with `go test -bench` on a 2.8 GHz Xeon, one request end-to-end through the middleware:
 
@@ -357,7 +357,7 @@ Memory depends on [`loadInMemory`](#data-source). With `true` the whole file is 
 
 Leave the cache on. Real traffic repeats addresses constantly, and a cached request costs less than half of an uncached one.
 
-## API Mode
+## API mode
 
 When you cannot ship database files, the plugin can call the [IPGeolocation.io REST API](https://ipgeolocation.io/ip-location-api.html) instead:
 
@@ -389,30 +389,30 @@ Each cache miss makes a billable API request. A base lookup costs 1 credit; the 
 
 **`blockBot` lets Googlebot through.** By design. Crawlers are flagged as bots and as known good bots in Security v4, and blocking them removes you from search results. Set `blockKnownGoodBots: true` if you really want them blocked.
 
-## Frequently Asked Questions
+## Frequently asked questions
 
-<details> <summary><strong>Does This Plugin Call the IPGeolocation.io API?</strong></summary> Not in MMDB mode. It reads local `.mmdb` files and makes no outbound requests, so there are no per-request costs. [API mode](#api-mode) exists for setups that cannot ship files.
+<details> <summary><strong>Does this plugin call the IPGeolocation.io API?</strong></summary> Not in MMDB mode. It reads local `.mmdb` files and makes no outbound requests, so there are no per-request costs. [API mode](#api-mode) exists for setups that cannot ship files.
 </details>
 
-<details> <summary><strong>How Is This Different from Other Traefik GeoIP Plugins?</strong></summary> Most call a remote service on every request, or wrap `libmaxminddb`, which cannot run inside Traefik's plugin interpreter. This plugin reads MMDB files natively, is built for IPGeolocation.io schemas, [layers multiple databases](#how-it-works), exposes [security and ASN data](#field-reference) as well as location, and blocks on any of it without extra tooling.
+<details> <summary><strong>How is this different from other Traefik GeoIP plugins?</strong></summary> Most call a remote service on every request, or wrap `libmaxminddb`, which cannot run inside Traefik's plugin interpreter. This plugin reads MMDB files natively, is built for IPGeolocation.io schemas, [layers multiple databases](#how-it-works), exposes [security and ASN data](#field-reference) as well as location, and blocks on any of it without extra tooling.
 </details>
 
-<details> <summary><strong>Can I Test It without Traefik Installed?</strong></summary> Yes. The repository's [`scripts/try-it.sh`](https://github.com/IPGeolocation/traefik-plugin-ipgeolocation/blob/main/scripts/try-it.sh) downloads a Traefik binary into a scratch directory, builds sample databases, runs the plugin inside it and checks enrichment, geo-blocking and VPN filtering. [TESTING.md](https://github.com/IPGeolocation/traefik-plugin-ipgeolocation/blob/main/TESTING.md) also covers the Docker Compose route.
+<details> <summary><strong>Can I test it without Traefik installed?</strong></summary> Yes. The repository's [`scripts/try-it.sh`](https://github.com/IPGeolocation/traefik-plugin-ipgeolocation/blob/main/scripts/try-it.sh) downloads a Traefik binary into a scratch directory, builds sample databases, runs the plugin inside it and checks enrichment, geo-blocking and VPN filtering. [TESTING.md](https://github.com/IPGeolocation/traefik-plugin-ipgeolocation/blob/main/TESTING.md) also covers the Docker Compose route.
 </details>
 
-<details> <summary><strong>Which Databases Do I Need?</strong></summary> It depends on what you are blocking or sending to your backend. Country and city headers or geo-blocking need the IP Geolocation database. VPN, proxy, Tor, bot and threat score rules need IP Security. ASN filtering needs IP to ASN, and ISP or company names need IP Company. You can load several together and the plugin [layers them](#how-it-works), so start with one and add more later without changing your rules. The full list is in [Getting the databases](#getting-the-databases), and the same files also work with the [Nginx module](https://ipgeolocation.io/documentation/nginx-integration) if you run both.
+<details> <summary><strong>Which databases do I need?</strong></summary> It depends on what you are blocking or sending to your backend. Country and city headers or geo-blocking need the IP Geolocation database. VPN, proxy, Tor, bot and threat score rules need IP Security. ASN filtering needs IP to ASN, and ISP or company names need IP Company. You can load several together and the plugin [layers them](#how-it-works), so start with one and add more later without changing your rules. The full list is in [Getting the databases](#getting-the-databases), and the same files also work with the [Nginx module](https://ipgeolocation.io/documentation/nginx-integration) if you run both.
 </details>
 
-<details> <summary><strong>Does It Work behind Cloudflare, an AWS Load Balancer or Another Proxy?</strong></summary> Yes, but two settings are needed. Set `trustForwardedHeader: true` on the middleware with either `forwardedDepth` or `trustedProxies`, and list your proxy under the Traefik entrypoint's `forwardedHeaders.trustedIPs`. Without the second, Traefik overwrites the header before any middleware runs and every visitor looks like your load balancer. Behind Cloudflare, set `forwardedHeaderName: CF-Connecting-IP`. See [Client IP selection](#client-ip-selection).
+<details> <summary><strong>Does it work behind Cloudflare, an AWS load balancer or another proxy?</strong></summary> Yes, but two settings are needed. Set `trustForwardedHeader: true` on the middleware with either `forwardedDepth` or `trustedProxies`, and list your proxy under the Traefik entrypoint's `forwardedHeaders.trustedIPs`. Without the second, Traefik overwrites the header before any middleware runs and every visitor looks like your load balancer. Behind Cloudflare, set `forwardedHeaderName: CF-Connecting-IP`. See [Client IP selection](#client-ip-selection).
 </details>
 
-<details> <summary><strong>How Much Latency Does It Add?</strong></summary> Around 3.8 µs for a repeat visitor served from cache, and 9.4 µs to 44.6 µs for a cache miss depending on how many fields you resolve. Cost scales with the number of headers and rules you use, not with the size of the database, so a minimal preset stays fast even with multi-gigabyte files. The numbers and the benchmark setup are in [Performance and memory](#performance-and-memory).
+<details> <summary><strong>How much latency does it add?</strong></summary> Around 3.8 µs for a repeat visitor served from cache, and 9.4 µs to 44.6 µs for a cache miss depending on how many fields you resolve. Cost scales with the number of headers and rules you use, not with the size of the database, so a minimal preset stays fast even with multi-gigabyte files. The numbers and the benchmark setup are in [Performance and memory](#performance-and-memory).
 </details>
 
-<details> <summary><strong>How Do I Update the Databases without Restarting Traefik?</strong></summary> Set `refreshInterval: 1h` and have a scheduled job replace the files. The plugin notices the change, swaps the database in atomically, clears its cache and keeps serving the old copy if the new file will not open. Your job must write the download under a temporary name in the same directory and then rename it into place, otherwise a half-written file can be picked up. See [Keeping databases up to date](#keeping-databases-up-to-date).
+<details> <summary><strong>How do I update the databases without restarting Traefik?</strong></summary> Set `refreshInterval: 1h` and have a scheduled job replace the files. The plugin notices the change, swaps the database in atomically, clears its cache and keeps serving the old copy if the new file will not open. Your job must write the download under a temporary name in the same directory and then rename it into place, otherwise a half-written file can be picked up. See [Keeping databases up to date](#keeping-databases-up-to-date).
 </details>
 
-<details> <summary><strong>Does It Support IPv6?</strong></summary> Yes. IPGeolocation.io databases cover both address families, and the plugin looks up whichever address the visitor connected with. Every rule and header works the same for IPv6, including the [forwarded header strategies](#client-ip-selection), which accept bracketed addresses such as `[2a04:4540::1]:443`.
+<details> <summary><strong>Does it support IPv6?</strong></summary> Yes. IPGeolocation.io databases cover both address families, and the plugin looks up whichever address the visitor connected with. Every rule and header works the same for IPv6, including the [forwarded header strategies](#client-ip-selection), which accept bracketed addresses such as `[2a04:4540::1]:443`.
 </details>
 
 ---
@@ -430,7 +430,7 @@ Traefik does not compile plugins. It interprets them with [Yaegi](https://github
 
 Two Yaegi rules for contributors, documented where they apply in the code: never assign a concrete type to an interface variable in a multi-value assignment from a call, and never convert a value to an interface inside a loop body (return it from a function instead; see `newMMDBRecord` in `provider.go`). Neither fails under `go test`. Third-party dependencies are not allowed.
 
-## Related Tools and Links
+## Related tools and links
 
 **IPGeolocation.io tools**
 
