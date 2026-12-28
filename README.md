@@ -235,7 +235,7 @@ Use any of these names in the [`headers`](#enrichment) map. They match the [Ngin
 
 | Group | Fields |
 | --- | --- |
-| Location | `country_code`, `country_code3`, `country_code_ioc`, `country_name`, `country_name_official`, `country_capital`, `continent_code`, `continent_name`, `state_code`, `state_name`, `district_name`, `city_name`, `zip_code`, `latitude`, `longitude`, `geoname_id`, `time_zone`, `accuracy_radius`, `confidence`, `dma_code`, `connection_type`, `is_eu` |
+| Location | `country_code`, `country_code3`, `country_code_ioc`, `country_name`, `country_name_official`, `country_capital`, `continent_code`, `continent_name`, `state_code`, `state_name`, `district_name`, `city_name`, `zip_code`, `latitude`, `longitude`, `geoname_id`, `time_zone`, `accuracy_radius`, `confidence`, `dma_code`, `connection_type`, `is_eu` (API mode only) |
 | Country metadata | `currency_code`, `currency_name`, `currency_symbol`, `calling_code`, `languages`, `tld` |
 | Company | `company_name`, `company_domain`, `company_type`, `isp_name`, `organization_name` |
 | ASN | `asn`, `asn_number`, `asn_name`, `asn_organization`, `asn_country`, `asn_domain`, `asn_type`, `asn_rir`, `asn_date_allocated`, `asn_allocation_status`, `asn_routes`, `asn_peers`, `asn_upstreams`, `asn_downstreams` |
@@ -244,7 +244,7 @@ Use any of these names in the [`headers`](#enrichment) map. They match the [Ngin
 | Abuse contact | `abuse_name`, `abuse_email`, `abuse_phone`, `abuse_address`, `abuse_country_code`, `abuse_kind`, `abuse_route` |
 | Special | `ip`, the client address the plugin used |
 
-Booleans render as `true` or `false` (or `1` and `0` with `booleanFormat: one_zero`), lists are joined with `listSeparator`, AS numbers are normalized to `AS1257`, and a field with no data is omitted rather than sent empty.
+Booleans render as `true` or `false` (or `1` and `0` with `booleanFormat: one_zero`), provider name lists are joined with `listSeparator`, AS numbers are normalized to `AS1257`, and a field with no data is omitted rather than sent empty. In MMDB mode, languages, abuse emails and phone numbers, and ASN routes, peers, upstreams and downstreams are stored as one comma-separated text value and are sent as stored.
 
 The Residential Proxy and Hosting databases have no boolean column, since a record existing is the signal, so `is_residential_proxy` and `is_cloud_provider` become `true` when those databases contain the address. A flag from a database declared earlier still wins. Residential Proxy database v2 lists every provider in `proxy_providers`, which `residential_proxy_provider` and `proxy_provider` join with `listSeparator`; the v1 `proxy_provider` column still works. The three proxy activity counts come from the IP Security database or from Residential Proxy database v2, whichever is declared first.
 
@@ -375,7 +375,7 @@ http:
           failOpen: true
 ```
 
-Each cache miss makes a billable API request. A base lookup costs 1 credit; the security example above costs 3 credits per valid IP, so keep `cacheTTL` high and `failOpen` on, and prefer MMDB mode for production traffic. [Field names](#field-reference) and [rules](#access-control) are identical in both modes, so switching later is a configuration change.
+Each cache miss makes a billable API request. A base lookup costs 1 credit; the security example above costs 3 credits per valid IP, so keep `cacheTTL` high and `failOpen` on, and prefer MMDB mode for production traffic. [Field names](#field-reference) and [rules](#access-control) are the same in both modes, so switching later is a configuration change. The exceptions are `cloud_provider`, `proxy_provider`, `vpn_provider`, `relay_provider` and `connection_type`, which are not filled in API mode.
 
 ## Troubleshooting
 
