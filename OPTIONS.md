@@ -142,7 +142,7 @@ These are ignored in `mmdb` mode.
 | --- | --- | --- |
 | `apiKey` | | Required for `mode: api`. Keep it in a secret, not in the repo. |
 | `apiEndpoint` | `https://api.ipgeolocation.io/v3/ipgeo` | Change it to pin a version or point at your own proxy. |
-| `apiInclude` | `security` | Extra data to request. `security,abuse` adds abuse contacts. Empty means no security fields, so security rules never fire. |
+| `apiInclude` | | Extra data to request. Set `security` for the security fields and rules, or `security,abuse` to add abuse contacts. Empty means no security fields, so security rules never fire. |
 | `apiFields` | | Trims the response, for example `location.country_code2`. Anything you cut cannot be used in headers or rules. |
 | `apiTimeout` | `2s` | How long to wait. On timeout the lookup fails and `failOpen` decides. |
 
