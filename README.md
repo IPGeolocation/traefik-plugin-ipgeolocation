@@ -335,7 +335,7 @@ refreshInterval: 1h
 
 When a file's size or modification time changes, the plugin opens the new file, swaps it in atomically, clears the lookup cache, and closes the old one after a short grace period. If the new file will not open, it keeps serving the old one and logs a warning. No restart, no failed requests.
 
-The download side is yours to run, from cron, a systemd timer, a Kubernetes CronJob or your existing pipeline. Each database has its own static link with its own `apiKey` parameter, and each archive holds the `.mmdb`, a `README.md` and a `checksum.txt`. A good refresh job verifies the checksum, confirms the file really is an MMDB before installing it, and handles bundles holding two databases.
+The download side is yours to run, from cron, a systemd timer, a Kubernetes CronJob or your existing pipeline. Each database has its own static link with its own `apiKey` parameter, and each archive holds the `.mmdb`, a `README.md` and a `checksum.txt`. A good refresh job verifies the signature and the checksum, confirms the file really is an MMDB before installing it, and handles bundles holding two databases.
 
 > [!IMPORTANT]
 > Save each download under a temporary name in the same directory and then rename it into place. Rename is atomic on one filesystem, so the plugin sees either the whole old file or the whole new one, while a file overwritten in place can be picked up half written. Note also that with `refreshInterval` left at `0`, new files only take effect when Traefik restarts.
