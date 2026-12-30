@@ -375,7 +375,7 @@ http:
           failOpen: true
 ```
 
-Each cache miss makes a billable API request. A base lookup costs 1 credit; the security example above costs 3 credits per valid IP, so keep `cacheTTL` high and `failOpen` on, and prefer MMDB mode for production traffic. [Field names](#field-reference) and [rules](#access-control) are the same in both modes, so switching later is a configuration change. The exceptions are `cloud_provider`, `proxy_provider`, `vpn_provider`, `relay_provider` and `connection_type`, which are not filled in API mode.
+Each cache miss makes a billable API request. A base lookup costs 1 credit; the security example above costs 3 credits per valid IP, so keep `cacheTTL` high and `failOpen` on, and prefer MMDB mode for production traffic. [Field names](#field-reference) and [rules](#access-control) are the same in both modes, so switching later is a configuration change. In API mode, `connection_type` needs a paid plan.
 
 ## Troubleshooting
 
