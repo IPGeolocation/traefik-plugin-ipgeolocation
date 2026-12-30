@@ -29,7 +29,7 @@ Most Traefik geolocation setups call a remote API on every request or put a GeoI
 - No API calls and no per-request billing. Every lookup is a read from a local file.
 - Decisions at the edge. Block, redirect or route in Traefik before the request reaches your backend.
 - One middleware, many databases. Location, Security, Company, ASN, Abuse Contact, Hosting and Residential Proxy all load through one list, and the plugin [layers them](#how-it-works).
-- Works with every database tier and every version of the IP Security Database (v1, v3 and v4), with no configuration changes.
+- Works with every database tier, with no configuration changes.
 - Zero dependencies. The MMDB reader is written using only the Go standard library, so it runs inside [Traefik's plugin interpreter](#development).
 - Safe by default. [Forwarded headers](#client-ip-selection) are ignored unless you trust them, private addresses skip the lookup, failures fail open, and client-supplied `X-IPGeo-*` headers are stripped.
 
@@ -97,7 +97,7 @@ http:
           headerPreset: standard
 ```
 
-Your backend receives `X-IPGeo-Country-Code: US`, `X-IPGeo-City-Name: Philadelphia`, `X-IPGeo-ASN: AS1257` and the rest of the standard preset. The [field reference](#field-reference) lists every name you can ask for.
+Your backend receives `X-IPGeo-Country-Code: US`, `X-IPGeo-City-Name: Philadelphia`, `X-IPGeo-ASN: AS7922` and the rest of the standard preset. The [field reference](#field-reference) lists every name you can ask for.
 
 ### Block countries in Traefik
 
@@ -151,7 +151,7 @@ Download the `.mmdb` files from your [IPGeolocation.io account](https://app.ipge
 | [IP Geolocation](https://ipgeolocation.io/ip-geolocation-database.html) | `db-ip-location.mmdb` | country, state, district, city, postal code, coordinates, time zone, currency |
 | [IP Security](https://ipgeolocation.io/ip-security-database.html) | `db-ip-security.mmdb` | threat score, Tor, VPN, proxy, relay, bot, spam, attacker and cloud flags |
 | [IP Company](https://ipgeolocation.io/ip-company-database.html) | `db-ip-company.mmdb` | company or ISP name, domain and type |
-| [IP to ASN](https://ipgeolocation.io/ip-asn-database.html) | `db-ip-asn.mmdb` | AS number, organization, type and RIR; peers and routes in IP to ASN (Extended) |
+| [IP to ASN](https://ipgeolocation.io/ip-asn-database.html) | `db-ip-asn.mmdb` | AS number, organization, country, type and domain; RIR, allocation date, peers and routes in IP to ASN (Extended) |
 | [IP Abuse Contact](https://ipgeolocation.io/ip-abuse-contact-database.html) | `db-ip-abuse.mmdb` | abuse email, phone, address, route, country |
 | [Residential Proxy](https://ipgeolocation.io/residential-proxy-database.html) | `db-residential-proxy.mmdb` | residential proxy providers, last-seen date, and 7-day and 30-day proxy activity counts |
 | [IP Hosting](https://ipgeolocation.io/ip-hosting-database.html) | `db-ip-hosting.mmdb` | hosting provider name |
@@ -159,7 +159,7 @@ Download the `.mmdb` files from your [IPGeolocation.io account](https://app.ipge
 Load only what you need. Fields from a database you did not load stay empty, so referencing them is safe. Bundles that ship two databases in one archive work the same way: list both files. Tiers are on the [pricing page](https://ipgeolocation.io/db-pricing.html), the [field schemas](https://ipgeolocation.io/documentation/databases.html) show what each database contains.
 
 > [!TIP]
-> You can evaluate the plugin before buying anything. IPGeolocation.io publishes sample databases that need no API key, so you can try them out. Each is a real MMDB file with a subset of ranges, so you can work through the whole [Quick start](#quick-start) with one. To read a file directly, use [mmdbio](https://github.com/IPGeolocation/mmdbio).
+> You can evaluate the plugin before buying anything. IPGeolocation.io publishes sample databases that need no API key, so you can try them out. Download them from the [Geo Standard](https://ipgeolocation.io/geo-standard-databases.html), [Geo Advanced](https://ipgeolocation.io/geo-advance-databases.html) or [Security Pro](https://ipgeolocation.io/security-pro-databases.html) page. Each is a real MMDB file with a subset of ranges, so you can work through the whole [Quick start](#quick-start) with one. To read a file directly, use [mmdbio](https://ipgeolocation.io/cli/mmdbio).
 
 ## Configuration reference
 
@@ -201,7 +201,7 @@ Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-C
 | `blockBot` | `false` | Known bots. Crawlers marked as known good bots are spared, see [Troubleshooting](#troubleshooting) |
 | `blockKnownGoodBots` | `false` | Make `blockBot` apply to search engines and monitors too |
 | `blockCloudProvider` | `false` | Cloud and hosting infrastructure. Also catches corporate VPN exits and CI runners |
-| `blockCorporateGateway` | `false` | Corporate egress gateways (Security v4) |
+| `blockCorporateGateway` | `false` | Corporate egress gateways |
 | `blockThreatScoreAbove` | `-1` | Block when the score is above this value, for example `80`. `0` counts as off, use `1` to block everything above zero |
 | `allowPrivate` | `true` | Skip private and loopback addresses instead of treating them as unknown |
 | `allowUnknown` | `true` | Allow addresses no database covers |
@@ -231,7 +231,7 @@ Header names follow `X-IPGeo-<Field-Name>`, so `country_code` becomes `X-IPGeo-C
 
 ## Field reference
 
-Use any of these names in the [`headers`](#enrichment) map. They match the [Nginx module](https://ipgeolocation.io/documentation/nginx-integration)'s `$ip_*` variables without the prefix.
+Use any of these names in the [`headers`](#enrichment) map. They match the [Kong plugin](https://ipgeolocation.io/documentation/kong-integration)'s field names. Most also match the [Nginx module](https://ipgeolocation.io/documentation/nginx-integration)'s `$ip_*` variables without the prefix. The Nginx module uses `bot_operator_name`, `bot_confidence_score`, `corporate_gateway_provider_name` and `residential_proxy_provider_name`, and has no `asn_number`, `asn_name`, `connection_type`, `dma_code`, `is_eu`, ASN allocation status or ASN routing fields.
 
 | Group | Fields |
 | --- | --- |
@@ -327,7 +327,7 @@ Private, loopback, link-local, and carrier-grade NAT ranges are absent from ever
 
 ## Keeping databases up to date
 
-IPGeolocation.io publishes fresh releases daily. The plugin never downloads anything itself. It watches the files you gave it, and a scheduled job replaces them:
+IPGeolocation.io rebuilds its databases daily, and you can download a fresh copy daily, weekly, or monthly, depending on your plan. The plugin never downloads anything itself. It watches the files you gave it, and a scheduled job replaces them:
 
 ```bash
 refreshInterval: 1h
@@ -381,13 +381,13 @@ Each cache miss makes a billable API request. A base lookup costs 1 credit; the 
 
 **Traefik will not start and logs a plugin error.** Check that `moduleName` is exactly `github.com/IPGeolocation/traefik-plugin-ipgeolocation` and that the [version tag](#installation) exists.
 
-**A field is always empty.** Confirm you loaded a database that carries it. Security fields need the [Security database](https://ipgeolocation.io/ip-security-database.html), ASN fields need the [ASN database](https://ipgeolocation.io/ip-asn-database.html). The startup log prints one `loaded` line per database with its type and build date. To inspect a file directly, use [mmdbio](https://github.com/IPGeolocation/mmdbio): `mmdbio read --db db-ip-security.mmdb --ip 2.56.188.34`.
+**A field is always empty.** Confirm you loaded a database that carries it. Security fields need the [Security database](https://ipgeolocation.io/ip-security-database.html), ASN fields need the [ASN database](https://ipgeolocation.io/ip-asn-database.html). The startup log prints one `loaded` line per database with its type and build date. To inspect a file directly, use [mmdbio](https://ipgeolocation.io/cli/mmdbio): `mmdbio read --db db-ip-security.mmdb --ip 2.56.188.34`.
 
 **Everything is blocked, or nothing is.** Turn on `dryRun` and read the reasons in the log. Remember that [`allowPrivate`](#access-control) skips internal traffic and `allowUnknown` decides what happens to addresses no database covers.
 
 **All visitors look like one address.** Traefik is behind a proxy. See [Client IP selection](#client-ip-selection).
 
-**`blockBot` lets Googlebot through.** By design. Crawlers are flagged as bots and as known good bots in Security v4, and blocking them removes you from search results. Set `blockKnownGoodBots: true` if you really want them blocked.
+**`blockBot` lets Googlebot through.** By design. Crawlers are flagged as bots and as known good bots, and blocking them removes you from search results. Set `blockKnownGoodBots: true` if you really want them blocked.
 
 ## Frequently asked questions
 
@@ -435,7 +435,9 @@ Two Yaegi rules for contributors, documented where they apply in the code: never
 **IPGeolocation.io tools**
 
 - [Nginx module](https://github.com/IPGeolocation/ngx_http_ipgeolocation_module), the same databases as native `$ip_*` variables ([docs](https://ipgeolocation.io/documentation/nginx-integration))
-- [mmdbio](https://github.com/IPGeolocation/mmdbio), a command-line tool for reading and inspecting MMDB files
+- [Kong plugin](https://github.com/IPGeolocation/kong-plugin-ipgeolocation), the same databases as request headers in Kong Gateway ([docs](https://ipgeolocation.io/documentation/kong-integration))
+- [Apache guide](https://ipgeolocation.io/documentation/apache-integration), the same databases as Apache variables for logs, headers, and access rules
+- [mmdbio](https://ipgeolocation.io/cli/mmdbio), a command-line tool for reading and inspecting MMDB files
 - [IPGeolocation.io CLI](https://github.com/IPGeolocation/cli), IP intelligence from your terminal and shell scripts
 - [n8n community node](https://github.com/IPGeolocation/n8n-nodes-ipgeolocation), IP lookups inside n8n workflows
 - [Integration guides](https://github.com/IPGeolocation/ipgeolocation-guides), setup guides for every integration
